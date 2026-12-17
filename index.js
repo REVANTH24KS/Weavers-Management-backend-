@@ -53,6 +53,17 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+// Ensure MongoDB connection is ready for all API routes (serverless cold starts)
+app.use("/api", async (req, res, next) => {
+  if (req.path === "/health") return next();
+  try {
+    await dbConnection();
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
+
 // API Routes
 app.use("/api/auth", authRouter);
 app.use("/api/users", userRouter);

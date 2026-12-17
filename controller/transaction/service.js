@@ -125,6 +125,7 @@ export async function issueMaterial(req, res, next) {
         const nextTxId = await getNextSequence("transactionId");
 
         const txn = await Transaction.create({
+          user: req.user?._id || null,
           transactionId: nextTxId,
           weaver: weaver._id,
           weaverId: targetWeaverId,
@@ -220,6 +221,7 @@ export async function returnMaterial(req, res, next) {
     const nextTxId = await getNextSequence("transactionId");
 
     const txn = await Transaction.create({
+      user: req.user?._id || null,
       transactionId: nextTxId,
       weaver: weaver._id,
       weaverId: targetWeaverId,

@@ -115,12 +115,12 @@ export async function createWeaver(req, res, next) {
     const loomsCount = number_of_looms !== undefined ? number_of_looms : (numberOfLooms !== undefined ? numberOfLooms : 1);
     const weaverStatus = status || "active";
 
-    if (!name || !mobile || !account || !ifsc) {
+    if (!name || !mobile) {
       return res.status(400).json({
         success: false,
         error: {
           code: "VALIDATION_ERROR",
-          message: "Weaver name, mobile number, bank account number, and IFSC code are required"
+          message: "Weaver name and mobile number are required"
         }
       });
     }
@@ -156,12 +156,13 @@ export async function createWeaver(req, res, next) {
     const nextWeaverId = await getNextSequence("weaverId");
 
     const newWeaver = await Weaver.create({
+      user: req.user?._id || null,
       weaverId: nextWeaverId,
       weaverCode: code,
       weaverName: name.trim(),
       mobileNumber: mobile.trim(),
-      bankAccountNo: account.trim(),
-      bankIfsc: ifsc.trim().toUpperCase(),
+      bankAccountNo: account ? String(account).trim() : null,
+      bankIfsc: ifsc ? String(ifsc).trim().toUpperCase() : null,
       bankName: bank ? bank.trim() : null,
       numberOfLooms: loomsCount,
       status: weaverStatus,
@@ -259,8 +260,14 @@ export async function updateWeaver(req, res, next) {
     if (weaver_name || weaverName) weaver.weaverName = (weaver_name || weaverName).trim();
     if (weaver_code || weaverCode) weaver.weaverCode = (weaver_code || weaverCode).trim().toUpperCase();
     if (mobile_number || mobileNumber) weaver.mobileNumber = (mobile_number || mobileNumber).trim();
-    if (bank_account_no || bankAccountNo) weaver.bankAccountNo = (bank_account_no || bankAccountNo).trim();
-    if (bank_ifsc || bankIfsc) weaver.bankIfsc = (bank_ifsc || bankIfsc).trim().toUpperCase();
+    if (bank_account_no !== undefined || bankAccountNo !== undefined) {
+      const val = bank_account_no !== undefined ? bank_account_no : bankAccountNo;
+      weaver.bankAccountNo = val ? String(val).trim() : null;
+    }
+    if (bank_ifsc !== undefined || bankIfsc !== undefined) {
+      const val = bank_ifsc !== undefined ? bank_ifsc : bankIfsc;
+      weaver.bankIfsc = val ? String(val).trim().toUpperCase() : null;
+    }
     if (bank_name !== undefined || bankName !== undefined) weaver.bankName = bank_name || bankName || null;
     if (number_of_looms !== undefined) weaver.numberOfLooms = number_of_looms;
     if (numberOfLooms !== undefined) weaver.numberOfLooms = numberOfLooms;
@@ -315,28 +322,27 @@ export async function deleteWeaver(req, res, next) {
       });
     }
 
-    // Check if weaver has transactions, pavu (looms), or babin records
-    const [txCount, loomCount, babinCount] = await Promise.all([
-      Transaction.countDocuments({ weaverId: weaver.weaverId }),
-      Loom.countDocuments({ weaverId: weaver.weaverId }),
-      Babin.countDocuments({ weaverId: weaver.weaverId })
-    ]);
+    // Cascade-delete associated transactions, pavu (looms), and babin records
+    const relatedFilter = {
+      $or: [{ weaverId: weaver.weaverId }, { weaver: weaver._id }]
+    };
 
-    if (txCount > 0 || loomCount > 0 || babinCount > 0) {
-      return res.status(400).json({
-        success: false,
-        error: {
-          code: "CANNOT_DELETE_ACTIVE_WEAVER",
-          message: `Cannot delete weaver '${weaver.weaverName}' with existing ${txCount} transaction(s), ${loomCount} loom(s), or ${babinCount} babin record(s). Mark the weaver as inactive instead.`
-        }
-      });
-    }
+    const [txDel, loomDel, babinDel] = await Promise.all([
+      Transaction.deleteMany(relatedFilter),
+      Loom.deleteMany(relatedFilter),
+      Babin.deleteMany(relatedFilter)
+    ]);
 
     await Weaver.deleteOne({ _id: weaver._id });
 
     return res.status(200).json({
       success: true,
-      message: "Weaver deleted successfully"
+      message: "Weaver and associated records deleted successfully",
+      data: {
+        deletedTransactions: txDel.deletedCount,
+        deletedLooms: loomDel.deletedCount,
+        deletedBabins: babinDel.deletedCount
+      }
     });
   } catch (error) {
     next(error);

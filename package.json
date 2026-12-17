@@ -21,6 +21,7 @@
     "start": "node index.js",
     "dev": "nodemon index.js",
     "seed": "node seed.js",
+    "clear-data": "node clear-data.js",
     "import-data": "node import_supabase_data.js",
     "verify-data": "node verify_imported_data.js"
   },

@@ -109,6 +109,7 @@ export async function createProductionDispatch(req, res, next) {
           const qty = key === "babin" ? Number(val) : Number((Number(val) * 1000).toFixed(2));
           const nextTxId = await getNextSequence("transactionId");
           const issueTxn = await Transaction.create({
+            user: req.user?._id || null,
             transactionId: nextTxId,
             dispatchGroupId,
             weaver: weaver._id,
@@ -179,6 +180,7 @@ export async function createProductionDispatch(req, res, next) {
         const rowAmount = isFirstRowForLoom ? loomLaborWage : 0;
 
         const prodTxn = await Transaction.create({
+          user: req.user?._id || null,
           transactionId: nextTxId,
           dispatchGroupId,
           weaver: weaver._id,

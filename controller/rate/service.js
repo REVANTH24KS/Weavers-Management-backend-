@@ -69,6 +69,7 @@ export async function createRate(req, res, next) {
 
     // 2. Insert new active rate
     const newRate = await MaterialRate.create({
+      user: req.user?._id || null,
       rateId: nextRateId,
       materialType: mat,
       ratePerUnit: rate,

@@ -15,8 +15,9 @@ export async function dbConnection() {
     const mongo_URL = process.env.MONGO_URL || process.env.MONGO_URI;
 
     if (!mongo_URL) {
-        console.error("❌ MONGO_URL environment variable is missing!");
-        return;
+        const err = new Error("MONGO_URL / MONGO_URI environment variable is missing!");
+        console.error("❌", err.message);
+        throw err;
     }
 
     // 1️⃣ If already connected
@@ -31,7 +32,7 @@ export async function dbConnection() {
 
     // 3️⃣ Establish new connection
     connectionPromise = mongoose.connect(mongo_URL, {
-        serverSelectionTimeoutMS: 15000,
+        serverSelectionTimeoutMS: 8000,
         maxPoolSize: 10,
     }).then((m) => {
         console.log("✅ Database Connected Successfully");

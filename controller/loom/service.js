@@ -70,6 +70,7 @@ export async function createLoom(req, res, next) {
     const nextLoomId = await getNextSequence("loomId");
 
     const loom = await Loom.create({
+      user: req.user?._id || null,
       loomId: nextLoomId,
       loomNumber: number.trim(),
       weaver: weaver._id,

@@ -126,10 +126,15 @@ export async function calculatePavuUsage(filter = {}) {
     loomGroups[key].push(l);
   }
 
-  // Calculate consumption per group
+  // Calculate consumption per group (deduplicated per dispatch + loom + product + pieces)
   const consumptionMap = {};
+  const seenProdDispatches = new Set();
   for (const t of prodTransactions) {
     if (!t.loomNo || !t.quantityProduced) continue;
+    const dedupeKey = `${t.dispatchGroupId || t.createdAt?.toISOString?.() || t._id}|${t.weaverId}|${t.loomNo}|${t.productId || t.product?._id}|${t.quantityProduced}`;
+    if (seenProdDispatches.has(dedupeKey)) continue;
+    seenProdDispatches.add(dedupeKey);
+
     const pieces = Number(t.quantityProduced) || 0;
     const prod = t.product;
     if (!prod) continue;

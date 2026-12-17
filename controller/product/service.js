@@ -113,6 +113,7 @@ export async function createProduct(req, res, next) {
     const nextProductId = await getNextSequence("productId");
 
     const product = await Product.create({
+      user: req.user?._id || null,
       productId: nextProductId,
       productNumber: number,
       productName: name.trim(),

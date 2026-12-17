@@ -59,6 +59,7 @@ export async function createBuyer(req, res, next) {
     const nextBuyerId = await getNextSequence("buyerId");
 
     const buyer = await Buyer.create({
+      user: req.user?._id || null,
       buyerId: nextBuyerId,
       buyerName: name.trim(),
       contactPerson: contact_person || contactPerson || null,
@@ -250,6 +251,7 @@ export async function setBuyerPrice(req, res, next) {
     const nextPriceId = await getNextSequence("priceId");
 
     const newPrice = await ProductBuyerPrice.create({
+      user: req.user?._id || null,
       priceId: nextPriceId,
       buyer: buyer._id,
       buyerId: buyer.buyerId,

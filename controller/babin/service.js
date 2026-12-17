@@ -70,6 +70,7 @@ export async function createBabin(req, res, next) {
     const nextBabinId = await getNextSequence("babinId");
 
     const babin = await Babin.create({
+      user: req.user?._id || null,
       babinId: nextBabinId,
       babinNumber: number.trim(),
       weaver: weaver._id,
